@@ -1,0 +1,277 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Visibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+  INTERNAL
+}
+
+enum StageType {
+  FORMATION
+  EXPLORATION
+  FOCUS
+  EXPANSION
+  TRANSITION
+  OTHER
+}
+
+enum EventType {
+  EDUCATION
+  RESEARCH
+  PROJECT
+  PUBLICATION
+  TALK
+  DECISION
+  LIFE
+  SKILL
+  OTHER
+}
+
+enum ProjectType {
+  RESEARCH
+  WRITING
+  TECHNICAL
+  PORTFOLIO
+  LEARNING
+  OTHER
+}
+
+enum PostType {
+  ESSAY
+  NOTE
+  RESEARCH_LOG
+  PROJECT_LOG
+  REVIEW
+  METHOD
+  ANNUAL_NOTE
+  OTHER
+}
+
+enum KnowledgeType {
+  TOPIC
+  GUIDE
+  REFERENCE
+  METHOD
+  READING_LIST
+  TOOLKIT
+  OTHER
+}
+
+model Profile {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  tagline     String?
+  bio         String?
+  avatar      String?
+  coverImage  String?
+  email       String?
+  location    String?
+  website     String?
+  socials     Json?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Stage {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  type        StageType @default(OTHER)
+  
+  startDate   DateTime?
+  endDate     DateTime?
+  isCurrent   Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  
+  theme       String?
+  summary     String?
+  mission     String?
+  challenges  Json?
+  outcomes    Json?
+  lessons     Json?
+  
+  visibility  Visibility @default(PUBLIC)
+  
+  events      Event[]
+  posts       Post[]
+  projects    Project[]
+  reports     AnnualReport[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([slug])
+  @@index([sortOrder])
+  @@index([isCurrent])
+}
+
+model Event {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  type            EventType @default(OTHER)
+  
+  date            DateTime
+  endDate         DateTime?
+  isRange         Boolean   @default(false)
+  importance      Int       @default(3) // 1-5
+  
+  summary         String?
+  details         String?
+  location        String?
+  evidence        Json?
+  
+  visibility      Visibility @default(PUBLIC)
+  
+  stageId         String
+  stage           Stage     @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  
+  relatedPostIds  String[]
+  relatedProjectIds String[]
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([slug])
+  @@index([date])
+  @@index([stageId])
+}
+
+model Post {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  postType        PostType  @default(ESSAY)
+  
+  summary         String?
+  excerpt         String?
+  mdxPath         String
+  coverImage      String?
+  
+  publishedAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime  @default(now())
+  
+  featured        Boolean   @default(false)
+  pinned          Boolean   @default(false)
+  visibility      Visibility @default(PUBLIC)
+  
+  stageId         String?
+  stage           Stage?    @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  
+  tags            String[]
+  
+  seoTitle        String?
+  seoDescription  String?
+  createdAtEpoch  BigInt?
+  
+  @@index([slug])
+  @@index([publishedAt])
+  @@index([stageId])
+}
+
+model Project {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  projectType     ProjectType @default(OTHER)
+  
+  summary         String?
+  background      String?
+  objective       String?
+  methods         Json?
+  outputs         Json?
+  reflection      String?
+  
+  mdxPath         String?
+  coverImage      String?
+  
+  startDate       DateTime?
+  endDate         DateTime?
+  status          String?
+  
+  visibility      Visibility @default(PUBLIC)
+  
+  stageId         String?
+  stage           Stage?    @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  
+  tags            String[]
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([slug])
+  @@index([stageId])
+}
+
+model AnnualReport {
+  id              String    @id @default(cuid())
+  year            Int
+  slug            String    @unique
+  title           String
+  
+  summary         String?
+  theme           String?
+  highlights      Json?
+  metrics         Json?
+  nextFocus       Json?
+  
+  mdxPath         String
+  visibility      Visibility @default(PUBLIC)
+  
+  stageId         String?
+  stage           Stage?    @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@unique([year])
+  @@index([stageId])
+}
+
+model KnowledgeEntry {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  knowledgeType   KnowledgeType @default(TOPIC)
+  
+  summary         String?
+  mdxPath         String
+  tags            String[]
+  references      Json?
+  
+  visibility      Visibility @default(PUBLIC)
+  featured        Boolean   @default(false)
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([slug])
+}
+
+model Media {
+  id              String    @id @default(cuid())
+  title           String
+  url             String
+  mimeType        String?
+  altText         String?
+  caption         String?
+  
+  relatedType     String?
+  relatedId       String?
+  
+  visibility      Visibility @default(PUBLIC)
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
